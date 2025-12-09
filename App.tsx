@@ -1,66 +1,76 @@
-import {
-  Image,
-  StyleSheet,
-  Text,
-  View,
-  ImageSourcePropType,
-  Pressable,
-  TouchableOpacity,
-} from 'react-native';
-import React, { JSX, useState } from 'react';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import DiceOne from './src/assets/image/dice1.png';
-import DiceTwo from './src/assets/image/dice2.png';
-import DiceThree from './src/assets/image/dice3.png';
-import DiceFour from './src/assets/image/dice4.png';
-import DiceFive from './src/assets/image/dice5.png';
-import { PropsWithChildren } from 'react';
-
-type DiceProps = PropsWithChildren<{
-  imageUrl: ImageSourcePropType;
-}>;
-const Dice = ({ imageUrl }: DiceProps) => {
-  return (
-    <View>
-      <Image style={styles.diceImage} source={imageUrl} />
-    </View>
-  );
-};
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { CurrencyByRupee } from './src/constants';
+import Snackbar from 'react-native-snackbar';
+import Home from './src/home';
+import { TextInput } from 'react-native';
 
 const App = () => {
-  const [diceImage, setdiceImage] = useState<ImageSourcePropType>(DiceOne);
+  const [inputValue, setinputValue] = useState('');
+  const [resultValue, setresultValue] = useState('');
+  const [tragetCurrency, settragetCurrency] = useState('');
 
-  const rollDiceOnTap = () => {
-    let randomNumber = Math.floor(Math.random() * 6) + 1;
+  const buttonPressed = (tragetCurrency: Currency) => {
+    if (!inputValue) {
+      return Snackbar.show({
+        text: 'Enter a value to convert',
+        backgroundColor: '#EA7773',
+        textColor: '#000000',
+      });
+    }
 
-    switch (randomNumber) {
-      case 1:
-        setdiceImage(DiceOne);
-        break;
-      case 2:
-        setdiceImage(DiceTwo);
-        break;
-      case 3:
-        setdiceImage(DiceThree);
-        break;
-      case 4:
-        setdiceImage(DiceFour);
-        break;
-      case 5:
-        setdiceImage(DiceFive);
-        break;
-      default:
-        setdiceImage(DiceOne);
-        break;
+    const inputAmount = parseFloat(inputValue);
+    if (!isNaN(inputAmount)) {
+      const convertedValue = inputAmount * tragetCurrency.value;
+      const result = `${tragetCurrency.symbol} ${convertedValue.toFixed(2)}`;
+      setresultValue(result);
+      settragetCurrency(tragetCurrency.name);
+    } else {
+      return Snackbar.show({
+        text: 'Not a valid number convert',
+        backgroundColor: '#F4BE2c',
+        textColor: '#000000',
+      });
     }
   };
+
   return (
-    <SafeAreaView style={styles.container}>
-      <Dice imageUrl={diceImage} />
-      <TouchableOpacity style={styles.rollDiceBtnText} onPress={rollDiceOnTap}>
-        <Text style={styles.rollText}>Roll Dice</Text>
-      </TouchableOpacity>
-    </SafeAreaView>
+    <>
+      <View style={styles.container}>
+        <View style={styles.topContainer}>
+          <View style={styles.rupeesContainer}>
+            <Text style={styles.rupee}>&</Text>
+            <TextInput
+              style={styles.inputAmountField}
+              maxLength={14}
+              value={inputValue}
+              onChangeText={setinputValue}
+              keyboardType="numeric"
+              placeholder="Enter amount in Rupees"
+            />
+          </View>
+          {resultValue && <Text style={styles.resultTxt}>{resultValue}</Text>}
+        </View>
+        <View style={styles.bottomContainer}>
+          <FlatList
+            numColumns={3}
+            data={CurrencyByRupee}
+            keyExtractor={item => item.name}
+            renderItem={({ item }) => (
+              <Pressable
+                style={[
+                  styles.button,
+                  tragetCurrency === item.name && styles.selected,
+                ]}
+                onPress={() => buttonPressed(item)}
+              >
+                <Home {...item} />
+              </Pressable>
+            )}
+          />
+        </View>
+      </View>
+    </>
   );
 };
 
@@ -69,27 +79,67 @@ export default App;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#515151',
+  },
+
+  topContainer: {
+    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-evenly',
   },
 
-  diceImage: {
+  resultTxt: {
+    fontSize: 32,
+    color: '#000000',
+    fontWeight: '800',
+  },
+
+  rupee: {
+    marginRight: 8,
+
+    fontSize: 22,
+    color: '#ffff',
+    fontWeight: '800',
+  },
+
+  rupeesContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  inputAmountField: {
+    height: 40,
     width: 200,
-    height: 200,
+    padding: 8,
+    borderWidth: 1,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
   },
 
-  rollDiceBtnText: {
-    paddingVertical: 10,
-    paddingHorizontal: 40,
-    borderWidth: 2,
-    borderRadius: 8,
-    borderColor: '#E5E0FF',
+  bottomContainer: {
+    flex: 3,
   },
 
-  rollText: {
-    fontSize: 16,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    color: '#036d5fff',
+  button: {
+    flex: 1,
+
+    margin: 12,
+    height: 60,
+
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    elevation: 2,
+    shadowOffset: {
+      width: 1,
+      height: 1,
+    },
+
+    shadowColor: '#333',
+    shadowOpacity: 0.1,
+    shadowRadius: 1,
+  },
+
+  selected: {
+    backgroundColor: '#ffeaa7',
   },
 });
